@@ -3,5 +3,5 @@ dist/
 .env*
 *.log
 *.jsonl
-!tests/fixtures/*.jsonl
+!tests/fixtures/synthetic.jsonl
 .local/

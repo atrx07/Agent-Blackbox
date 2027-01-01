@@ -78,6 +78,7 @@ export async function parseClaude(lines: AsyncIterable<string> | Iterable<string
         const input = object(b.input);
         const kind = tool === 'Bash' || tool === 'PowerShell' ? 'Command' : tool === 'Read' ? 'Read'
           : ['Write','Edit','MultiEdit','NotebookEdit'].includes(tool) ? 'Edit' : 'Tool';
+        if (typeof b.id === "string" && calls.has(b.id)) continue;
         const e: Activity = { kind, tool, at };
         if (kind === 'Command') e.command = command(input.command);
         if (kind === 'Read' || kind === 'Edit') e.file = file(input.file_path ?? input.notebook_path);
@@ -87,7 +88,6 @@ export async function parseClaude(lines: AsyncIterable<string> | Iterable<string
           failed.delete(target);
         }
         if (typeof b.id === 'string') {
-          if (calls.has(b.id)) continue;
           calls.set(b.id, events.length);
         }
         events.push(e);

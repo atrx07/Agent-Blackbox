@@ -29,3 +29,10 @@ test('tolerates empty or unrecognized records',async()=>{
   assert.deepEqual(trace.events,[]);
   assert.equal((await example()).events.length,27);
 });
+test('replayed tool blocks cannot consume the retry of a failed command',async()=>{
+  const call=(id:string)=>({type:'assistant',message:{content:[{type:'tool_use',name:'Bash',id,input:{command:'synthetic'}}]}});
+  const result={type:'user',message:{content:[{type:'tool_result',tool_use_id:'original',is_error:true}]}};
+  const trace=await parseClaude([call('original'),result,call('original'),call('retry')].map(x=>JSON.stringify(x)));
+  assert.equal(trace.events.length,2);
+  assert.equal(trace.events[1].retryOf,0);
+});
