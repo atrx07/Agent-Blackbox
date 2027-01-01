@@ -6,7 +6,8 @@ import { createInterface } from 'node:readline';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseClaude } from './claude.js';
+import { claude } from './adapters/claude.js';
+import { capture, replay } from './core/index.js';
 import { demo, example } from './demo.js';
 import type { Recording } from './model.js';
 
@@ -68,7 +69,7 @@ export async function blackbox(directory?: string) {
       if (file && await realpath(file) === file && (await lstat(file)).isFile()) {
         const input = createReadStream(file, {encoding:'utf8'});
         const lines = createInterface({input, crlfDelay:Infinity});
-        try { return json(await parseClaude(lines)); } finally { input.destroy(); }
+        try { return json(replay(await capture(claude, lines))); } finally { input.destroy(); }
       }
       send(404,'text/plain','Not found');
     } catch { send(500,'text/plain','Recording unavailable'); }

@@ -1,8 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {parseClaude} from '../src/claude.js';
+import { claude } from '../src/adapters/claude.js';
+import { capture, replay, type Lines } from '../src/core/index.js';
 import {example} from '../src/demo.js';
+
+async function parseClaude(lines: Lines) {
+  return replay(await capture(claude, lines));
+}
 
 const fixture = (await readFile('tests/fixtures/synthetic.jsonl','utf8')).split('\n');
 test('joins parallel tool results by id, links retries and preserves durations',async()=>{

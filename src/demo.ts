@@ -1,4 +1,5 @@
-import { parseClaude } from './claude.js';
+import { claude } from './adapters/claude.js';
+import { capture, replay } from './core/index.js';
 import type { Recording, Trace } from './model.js';
 
 export const demo: Recording = { id: 'demo', project: 'atlas-web', title: 'Fix checkout validation',
@@ -53,7 +54,7 @@ export async function example(): Promise<Trace> {
     context += growth + 380;
     if (seconds) add(t+seconds, 'user', {type:'tool_result', tool_use_id:id, is_error:!!fail});
   });
-  const timeline = await parseClaude(lines);
+  const timeline = replay(await capture(claude, lines));
   const events = timeline.events.map((event, i) => {
     const text = steps[i][2];
     return event.file ? { ...event, file: text } : { ...event, demoText: text };

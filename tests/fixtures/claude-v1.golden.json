@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "provider": "claude-code",
+  "duration": 10000,
+  "events": [
+    { "id": 1, "at": 0, "type": "prompt" },
+    { "id": 2, "at": 3000, "type": "assistant.message" },
+    { "id": 3, "at": 3000, "type": "usage.snapshot", "activityId": 2,
+      "usage": { "input": 10, "output": 1, "cached": 0, "created": 0, "hourly": 0, "model": "opus-5-6" } },
+    { "id": 4, "at": 4000, "type": "tool.start", "operation": "read", "tool": "Read", "target": 1 },
+    { "id": 5, "at": 4000, "type": "tool.start", "operation": "command", "tool": "Bash", "target": 1 },
+    { "id": 6, "at": 4000, "type": "usage.snapshot", "activityId": 2,
+      "usage": { "input": 10, "output": 5, "cached": 10, "created": 20, "hourly": 0, "model": "opus-5-6" } },
+    { "id": 7, "at": 8000, "type": "tool.result", "callId": 5, "failed": true },
+    { "id": 8, "at": 8000, "type": "tool.result", "callId": 4, "failed": false },
+    { "id": 9, "at": 8000, "type": "tool.start", "operation": "edit", "tool": "Edit", "target": 1 },
+    { "id": 10, "at": 8000, "type": "tool.start", "operation": "command", "tool": "Bash", "target": 1 },
+    { "id": 11, "at": 10000, "type": "tool.result", "callId": 10, "failed": false },
+    { "id": 12, "at": 10000, "type": "tool.start", "operation": "other", "tool": "Other tool" },
+    { "id": 13, "at": 10000, "type": "usage.snapshot", "activityId": 12,
+      "usage": { "input": 2, "output": 0, "cached": 0, "created": 0, "hourly": 0, "model": "unknown" } },
+    { "id": 14, "at": 10000, "type": "record.invalid" }
+  ]
+}
