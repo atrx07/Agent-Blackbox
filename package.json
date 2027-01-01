@@ -1,0 +1,14 @@
+{
+  "name": "agent-blackbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "tsc && node dist/src/server.js",
+    "demo": "tsc && node dist/src/server.js --demo",
+    "test": "tsc && node --test dist/tests/*.test.js",
+    "build": "tsc"
+  },
+  "devDependencies": { "@types/node": "22.18.1", "typescript": "5.9.3" }
+}
