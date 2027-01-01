@@ -5,3 +5,7 @@ dist/
 *.jsonl
 !tests/fixtures/synthetic.jsonl
 .local/
+.agent-blackbox/
+*.sqlite
+*.sqlite-*
+index.key

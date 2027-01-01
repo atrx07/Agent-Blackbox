@@ -34,7 +34,7 @@ function identifier(value: unknown) {
 type Domain = 'file' | 'command' | 'call' | 'response' | 'row';
 type Tag = (domain: Domain, value: string) => string;
 
-interface Checkpoint {
+export interface ClaudeCheckpoint {
   files: [string, number][];
   commands: [string, number][];
   calls: [string, EventId][];
@@ -43,7 +43,7 @@ interface Checkpoint {
   seen: string[];
 }
 
-function session(tag: Tag, saved?: Checkpoint) {
+function session(tag: Tag, saved?: ClaudeCheckpoint) {
   const files = new Map(saved?.files);
   const commands = new Map(saved?.commands);
   const calls = new Map(saved?.calls);
@@ -64,7 +64,7 @@ function session(tag: Tag, saved?: Checkpoint) {
     return table.get(id);
   }
 
-  function checkpoint(): Checkpoint {
+  function checkpoint(): ClaudeCheckpoint {
     return {
       files: [...files], commands: [...commands], calls: [...calls], results: [...results],
       responses: [...responses], seen: [...seen],
@@ -157,7 +157,7 @@ export const claude: Adapter = {
 };
 
 /** One indexed recording. Use a different private key for each source. */
-export function resumeClaude(key: Uint8Array, saved?: Checkpoint) {
+export function resumeClaude(key: Uint8Array, saved?: ClaudeCheckpoint) {
   const state = session((domain, value) => createHmac('sha256', key)
     .update(domain).update('\0').update(value, 'utf16le').digest('base64url'), saved);
   const adapter: Adapter = {
