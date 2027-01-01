@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import type { Usage } from '../core/timeline.js';
 import type { Adapter, EventId, Lines, Recorder } from '../core/trace.js';
 
@@ -29,15 +30,48 @@ function identifier(value: unknown) {
   return typeof value === 'string' && value.trim() ? value : undefined;
 }
 
-// Keep the source strings in the adapter only. File and command ordinals are independent.
-function ordinalTable() {
-  const ordinals = new Map<string, number>();
-  return (value: unknown) => {
-    const key = identifier(value);
-    if (key === undefined) return;
-    if (!ordinals.has(key)) ordinals.set(key, ordinals.size + 1);
-    return ordinals.get(key);
-  };
+// Each lookup has its own domain so a file and command cannot share a persisted tag.
+type Domain = 'file' | 'command' | 'call' | 'response' | 'row';
+type Tag = (domain: Domain, value: string) => string;
+
+interface Checkpoint {
+  files: [string, number][];
+  commands: [string, number][];
+  calls: [string, EventId][];
+  results: string[];
+  responses: [string, EventId][];
+  seen: string[];
+}
+
+function session(tag: Tag, saved?: Checkpoint) {
+  const files = new Map(saved?.files);
+  const commands = new Map(saved?.commands);
+  const calls = new Map(saved?.calls);
+  const results = new Set(saved?.results);
+  const responses = new Map(saved?.responses);
+  const seen = new Set(saved?.seen);
+
+  function key(domain: Domain, value: unknown) {
+    const text = identifier(value);
+    return text === undefined ? undefined : tag(domain, text);
+  }
+
+  function ordinal(domain: 'file' | 'command', value: unknown) {
+    const id = key(domain, value);
+    if (id === undefined) return;
+    const table = domain === 'file' ? files : commands;
+    if (!table.has(id)) table.set(id, table.size + 1);
+    return table.get(id);
+  }
+
+  function checkpoint(): Checkpoint {
+    return {
+      files: [...files], commands: [...commands], calls: [...calls], results: [...results],
+      responses: [...responses], seen: [...seen],
+    };
+  }
+
+  return { key, ordinal, calls, results, responses, seen, checkpoint };
 }
 
 function operation(tool: string) {
@@ -53,13 +87,8 @@ function operation(tool: string) {
   }
 }
 
-async function read(lines: Lines, recorder: Recorder) {
-  const file = ordinalTable();
-  const command = ordinalTable();
-  const calls = new Map<string, EventId>();
-  const results = new Set<string>();
-  const responses = new Map<string, EventId>();
-  const seen = new Set<string>();
+async function read(lines: Lines, recorder: Recorder, state: ReturnType<typeof session>) {
+  const { key, ordinal, calls, results, responses, seen } = state;
 
   for await (const line of lines) {
     if (!line.trim()) continue;
@@ -72,7 +101,7 @@ async function read(lines: Lines, recorder: Recorder) {
     }
     const assistant = row.type === 'assistant';
     if (!assistant && row.type !== 'user') continue;
-    const uuid = identifier(row.uuid);
+    const uuid = key('row', row.uuid);
     if (uuid) {
       if (seen.has(uuid)) continue;
       seen.add(uuid);
@@ -83,23 +112,23 @@ async function read(lines: Lines, recorder: Recorder) {
     const content = message.content;
     const blocks = Array.isArray(content) ? content.map(object) :
       typeof content === 'string' ? [{ type: 'text', text: content }] : [];
-    const response = assistant ? identifier(message.id) : undefined;
+    const response = assistant ? key('response', message.id) : undefined;
     let activityId = response ? responses.get(response) : undefined;
     for (const block of blocks) {
       if (block.type === 'tool_result') {
-        const id = identifier(block.tool_use_id);
+        const id = key('call', block.tool_use_id);
         if (id && results.has(id)) continue;
         if (id) results.add(id);
         const callId = id ? calls.get(id) ?? null : null;
         recorder.emit({ type: 'tool.result', callId, failed: block.is_error === true });
       } else if (assistant && block.type === 'tool_use') {
-        const id = identifier(block.id);
+        const id = key('call', block.id);
         if (id && calls.has(id)) continue;
         const tool = tools.find(name => name === block.name) ?? 'Other tool';
         const op = operation(tool);
         const input = object(block.input);
-        const target = op === 'command' ? command(input.command)
-          : op === 'read' || op === 'edit' ? file(input.file_path ?? input.notebook_path) : undefined;
+        const target = op === 'command' ? ordinal('command', input.command)
+          : op === 'read' || op === 'edit' ? ordinal('file', input.file_path ?? input.notebook_path) : undefined;
         const callId = recorder.emit({
           type: 'tool.start', operation: op, tool, ...(target === undefined ? {} : { target }),
         });
@@ -121,4 +150,19 @@ async function read(lines: Lines, recorder: Recorder) {
   }
 }
 
-export const claude: Adapter = { provider: 'claude-code', read };
+// Ordinary captures never expose a checkpoint and never share lookup state.
+export const claude: Adapter = {
+  provider: 'claude-code',
+  read: (lines, recorder) => read(lines, recorder, session((_, value) => value)),
+};
+
+/** One indexed recording. Use a different private key for each source. */
+export function resumeClaude(key: Uint8Array, saved?: Checkpoint) {
+  const state = session((domain, value) => createHmac('sha256', key)
+    .update(domain).update('\0').update(value, 'utf16le').digest('base64url'), saved);
+  const adapter: Adapter = {
+    provider: claude.provider,
+    read: (lines, recorder) => read(lines, recorder, state),
+  };
+  return { adapter, checkpoint: state.checkpoint };
+}

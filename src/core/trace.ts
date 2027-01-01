@@ -38,11 +38,21 @@ export interface Adapter {
   read(lines: Lines, recorder: Recorder): Promise<void>;
 }
 
-/** All identifiers and timestamps in the resulting log are trace-local. */
-export async function capture(adapter: Adapter, lines: Lines): Promise<TraceV1> {
+/** Internal continuation metadata. The absolute clock origin never belongs in a trace. */
+export interface CaptureCursor {
+  origin?: number;
+  duration: number;
+  count: number;
+}
+
+/** Resume only alongside the corresponding adapter checkpoint, at a complete line boundary. */
+export async function captureBatch(
+  adapter: Adapter,
+  lines: Lines,
+  previous: CaptureCursor = { duration: 0, count: 0 },
+) {
   const events: TraceEvent[] = [];
-  let origin: number | undefined;
-  let duration = 0;
+  let { origin, duration, count } = previous;
   await adapter.read(lines, {
     advance(timestamp) {
       if (!Number.isSafeInteger(timestamp)) return;
@@ -50,10 +60,16 @@ export async function capture(adapter: Adapter, lines: Lines): Promise<TraceV1> 
       duration = Math.max(duration, timestamp - origin);
     },
     emit(observation) {
-      const id = events.length + 1;
+      const id = ++count;
       events.push({ ...observation, id, at: duration });
       return id;
     },
   });
-  return { schemaVersion: 1, provider: adapter.provider, events, duration };
+  return { events, cursor: { origin, duration, count } };
+}
+
+/** All identifiers and timestamps in the resulting log are trace-local. */
+export async function capture(adapter: Adapter, lines: Lines): Promise<TraceV1> {
+  const { events, cursor } = await captureBatch(adapter, lines);
+  return { schemaVersion: 1, provider: adapter.provider, events, duration: cursor.duration };
 }
