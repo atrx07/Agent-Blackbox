@@ -1,6 +1,12 @@
 # Agent Blackbox
 
-Replay coding-agent sessions on your own machine. Follow the sequence of actions, see where context grew, and jump from a failed command or a frequently touched file to the relevant events. The first adapter reads Claude Code JSONL. No API key, account, database or hosted service is required.
+**A local flight recorder for coding agents.** Replay a Claude Code session, find repeated failures, and see which files were edited between attempts. No cloud service, telemetry, or API keys.
+
+![Synthetic walkthrough: scrub to a failed checkout test, jump to its retry, and inspect the preceding edit and file history](docs/replay.gif)
+
+In this synthetic session, the checkout test fails at **01:32** and again at **03:37**. Open **Insights → Repeated failed command**, jump to the retry, then select the preceding edit to see the history of **validation.ts**.
+
+[Try the demo](#setup) · [Static screenshots](#screenshots) · [Privacy](#privacy-guarantees-and-boundaries)
 
 ## Setup
 
@@ -10,7 +16,13 @@ Use **Node.js 22.18+** (Node 24 recommended), npm, and a recent browser with `Ob
 npm ci --ignore-scripts --no-audit --no-fund
 ```
 
-Launch with one command:
+Start with the synthetic demo (no transcript discovery):
+
+```sh
+npm run demo
+```
+
+Or launch with local Claude Code recordings:
 
 ```sh
 npm start
