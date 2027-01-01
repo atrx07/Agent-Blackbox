@@ -34,8 +34,18 @@ Open **http://127.0.0.1:4317**. Use that exact address, not `localhost`. Set `PO
 | --- | --- |
 | `npm run demo` | Launches with just an invented checkout debugging session, without scanning the Claude directory. |
 | `npm start` | Scans `~/.claude/projects/**/*.jsonl` for session metadata. Opens the most recently modified recording, or the demo if none are found. |
+| `npm run indexed` | Opt in to a persistent local SQLite index for opened recordings. |
+| `npm run index:clear` | Clear indexed recordings and checkpoints. Stop indexed servers first. |
 | `npm test` | Type-checks, builds, and runs the parser, HTTP, analysis and export tests against synthetic data. |
 | `npm run build` | Compiles TypeScript into `dist/`. |
+
+## Optional SQLite index
+
+**The default launch and demo do not open the index.** Use `npm run indexed` to cache the recordings you open, including the automatically selected first session. Click **Local · Indexed** for the most recent read status. The synthetic demo is never indexed. Node may print an experimental SQLite warning on some versions.
+
+- On an unchanged file, Blackbox loads normalized events without reading transcript contents. When a recording grows, it verifies the earlier bytes before parsing the new and unfinished lines. Reselect to refresh; this is not live tailing. If the file changes during capture, retry after the writer pauses.
+- The private `~/.agent-blackbox/` directory holds `index.sqlite` and a separate `index.key`. The database stores anonymous trace events, the initial clock timestamp, size and filesystem metadata, offsets, and keyed lookup tags for paths, file targets, commands and identifiers. It does not store original strings or incomplete lines. **This is pseudonymization, not encryption.** Protect both files. Someone with the key and database can test guesses. Do not sync, share or commit them.
+- Cached entries can outlive deleted or renamed transcripts. Stop the server and run `npm run index:clear` to clear all entries. This leaves the empty database and key. To fully reset, or recover from a missing key or incompatible database, close Blackbox and remove only its dedicated index directory after checking its contents. Neither method modifies transcripts or guarantees forensic erasure.
 
 ## Replay a session
 
@@ -62,7 +72,7 @@ Only the built-in synthetic demo is pictured.
 
 - The server binds only to IPv4 loopback. It checks Host and Origin, rejects cross-site browser requests, sets `no-store`, and serves an allowlist of assets. No analytics, cloud models, external fonts, CDNs or outbound app requests.
 - Discovery reads directory entries and file metadata. Only a selected recording is streamed for parsing. The process reads, but never modifies, transcripts. It never runs recorded commands or opens files named in their contents. No raw lines or source paths are logged, cached in a database or returned by an API.
-- The parser builds a new allowlisted representation. Local prompts, replies, thinking, diffs, tool output, commands, unknown tool names, original IDs, filenames and paths are not displayed. Aliases like `File 01` and `Command 02` preserve equality within a recording. The readable examples are added **only** by the in-code demo generator. File paths and commands are compared in process memory; this is not memory isolation or secure erasure.
+- The parser builds a new allowlisted representation. Local prompts, replies, thinking, diffs, tool output, commands, unknown tool names, original IDs, filenames and paths are not displayed. Aliases like `File 01` and `Command 02` preserve equality within a recording. The readable examples are added **only** by the in-code demo generator. Unindexed comparisons use process memory. Indexed comparisons use the keyed tags described above.
 - The local UI receives anonymous project/session labels, modification times, relative event timing, known tool/model categories, counts and results. Exports are rebuilt from metrics and categories, with fresh target aliases in HTML and no dates, original IDs or descriptive text. Patterns and timing may still identify a session. Review downloads before sharing.
 - The service is not authenticated. Other processes or users with local access may be able to read the sanitized endpoints. Do not forward the port or expose it through a proxy. Protect the original transcript directory and downloads separately. Browser extensions and operating-system backups are outside the app's control.
 - Never contribute real transcripts, logs or private screenshots. JSONL files are ignored by Git except for the named synthetic fixture. Build new examples from scratch.
@@ -79,6 +89,7 @@ Claude JSONL or synthetic generator
 ```
 
 - `src/server.ts` indexes session metadata and maps ephemeral UUIDs to files. `GET /api/sessions` lists recordings; `GET /api/sessions/:id` returns a sanitized trace. The API never takes a filesystem path.
+- `src/storage/` handles optional byte-offset ingestion, resume checkpoints and transactional SQLite storage. Cached and uncached playback use the same adapter and reducer.
 - `src/core/timeline.ts` defines `Timeline`, `Activity` and `Usage`. `src/model.ts` adds the picker and demo display types. `src/adapters/claude.ts` normalizes user and assistant content blocks, skips malformed lines, deduplicates UUIDs and tool IDs, and emits separate calls, results and usage snapshots. `src/core/replay.ts` derives retry links and keeps the last snapshot per response at the selected cursor. `src/demo.ts` feeds synthetic lines through the same adapter.
 - `src/core/analysis.ts` derives metrics and findings. `web/app.ts` handles navigation and replay, `web/charts.ts` draws the graph and heatmap, and `web/export.ts` builds offline share artifacts. The browser uses native modules and no runtime dependencies.
 - `tests/fixtures/synthetic.jsonl` includes split responses, parallel tool calls, a retry, unknown metadata and a deliberately truncated final line. Tests check that marker text cannot cross the adapter or export boundary.

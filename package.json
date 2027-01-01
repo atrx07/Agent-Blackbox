@@ -6,6 +6,8 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "start": "tsc && node dist/src/server.js",
+    "indexed": "tsc && node dist/src/server.js --index",
+    "index:clear": "tsc && node dist/src/server.js --clear-index",
     "demo": "tsc && node dist/src/server.js --demo",
     "test": "tsc && node --test dist/tests/*.test.js",
     "build": "tsc"

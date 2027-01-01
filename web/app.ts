@@ -26,9 +26,21 @@ $('#theme').onclick=()=>{
   const dark=document.documentElement.dataset.theme==='dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme=dark?'light':'dark';
 };
+let indexed = false;
+let lastRead: string | null = null;
+const indexNotes = new Map([
+  ['initial', 'This recording was indexed for the first time.'],
+  ['hit', 'This recording was loaded from the index without reading transcript contents.'],
+  ['append', 'The earlier bytes matched. Only the new or unfinished lines were parsed.'],
+  ['rebuild', 'The recording changed. Its index was rebuilt.'],
+]);
 $('#privacy').onclick=()=>{
   modal('Local only');
-  detail.innerHTML=`<p>Blackbox reads recordings on this computer. Only event types, anonymous labels, timing and token counts reach this page for local sessions. The demo uses invented text.</p><p>Exports omit dates, project names and all message content. Timing and activity patterns may still be recognizable. Review before sharing.</p>`;
+  const status = current?.demo ? 'The demo is never indexed.' : indexNotes.get(lastRead ?? '') ?? '';
+  const storage = indexed
+    ? 'Index on. SQLite stores anonymous events, timing, file metadata and keyed lookup tags for opened recordings. Stop the server and run npm run index:clear to clear the index.'
+    : 'Index off. Recordings are processed in memory.';
+  detail.innerHTML=`<p>Blackbox reads recordings on this computer. Only event types, anonymous labels, timing and token counts reach this page for local sessions. The demo uses invented text.</p><p>${storage} ${status}</p><p>Exports omit dates, project names and all message content. Timing and activity patterns may still be recognizable. Review before sharing.</p>`;
 };
 function link(label:string, info:string, action:()=>void) {
   const b=document.createElement('button'); b.className='link';
@@ -188,12 +200,18 @@ async function load(session:Recording) {
     if(!res.ok) throw Error();
     const data:Trace=await res.json();
     if(n!==request) return;
+    lastRead=res.headers.get('X-Blackbox-Index');
     trace=data;current=session;analysis=analyze(trace);
     $('#message').textContent=[trace.malformed?`${trace.malformed} malformed lines skipped.`:'',analysis.fallback?'* Unknown model: fallback API rates applied.':''].join(' ').trim();
     $('#dashboard').hidden=false;render();
   } catch {if(n===request) $('#message').textContent='Unable to open recording. Choose another session.';}
 }
 try {
-  sessions=await (await fetch('/api/sessions')).json();
+  const res = await fetch('/api/sessions');
+  indexed = res.headers.get('X-Blackbox-Index') === 'enabled';
+  const label = indexed ? 'Local · Indexed' : 'Local only';
+  $('#privacy span').textContent = label;
+  $('#privacy').setAttribute('aria-label', label + ' · Privacy and storage');
+  sessions=await res.json();
   await load(sessions[0]);
 } catch {$('#message').textContent='Could not reach Blackbox. Restart the local server and reload.';}
