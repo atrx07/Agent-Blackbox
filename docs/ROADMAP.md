@@ -15,7 +15,9 @@
 
 Claude Code discovery and parsing, scrubbable playback, costs and context, file heatmap and history, basic detectors, anonymous HTML and PNG downloads, and an invented demo. See the [walkthrough](../README.md) and [privacy boundaries](../README.md#privacy-guarantees-and-boundaries).
 
-### v0.2 · Blackbox Core — next
+### v0.2 · Blackbox Core — implemented
+
+[Trace v1 and Node example](TRACE.md) · [Adapter contract tests](../tests/adapters.test.ts) · [Replay tests](../tests/replay.test.ts)
 
 - Define a versioned, provider-neutral trace with local event identity, ordered relative time, typed tool starts and results, and response usage snapshots.
 - Move provider parsing behind an adapter contract. Derive the existing UI timeline, retry links and metrics in a shared engine. Keep the demo and local sessions on the same path.
@@ -23,7 +25,7 @@ Claude Code discovery and parsing, scrubbable playback, costs and context, file 
 
 **Exit check:** a Node consumer can parse and analyze a fixture without importing the web app. Replay of the same input produces identical event identities, counts and findings. Out-of-order tool completions, duplicate records and partial data have explicit tests.
 
-### v0.3 · Persistent index and incremental ingestion
+### v0.3 · Persistent index and incremental ingestion — next
 
 Add an opt-in SQLite index, schema migrations, session-local alias handling, append offsets and atomic checkpoint updates. Handle split UTF-8, partial lines, file truncation, replacement and interrupted writes. Document what is stored, how to delete it, and the tradeoff between privacy and resumability. Avoid storing raw paths or prompts to simplify resumption.
 
