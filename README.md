@@ -36,10 +36,13 @@ Open **http://127.0.0.1:4317**. Use that exact address, not `localhost`. Set `PO
 | `npm start` | Scans `~/.claude/projects/**/*.jsonl` for session metadata. Opens the most recently modified recording, or the demo if none are found. |
 | `npm run indexed` | Opt in to a persistent local SQLite index for opened recordings. |
 | `npm run index:clear` | Clear indexed recordings and checkpoints. Stop indexed servers first. |
+| `npm run bench` | Compare direct, cold indexed, warm and append loads on temporary synthetic data. |
 | `npm test` | Type-checks, builds, and runs the parser, HTTP, analysis and export tests against synthetic data. |
 | `npm run build` | Compiles TypeScript into `dist/`. |
 
 ## Optional SQLite index
+
+[Design, recovery and reproducible benchmark results](docs/INDEX.md)
 
 **The default launch and demo do not open the index.** Use `npm run indexed` to cache the recordings you open, including the automatically selected first session. Click **Local · Indexed** for the most recent read status. The synthetic demo is never indexed. Node may print an experimental SQLite warning on some versions.
 
@@ -123,4 +126,4 @@ See the [engineering roadmap](docs/ROADMAP.md) for release milestones, acceptanc
 
 - **Codex:** add a local session discovery adapter, synthesize fixtures for reasoning boundaries, command outcomes and usage snapshots, and normalize them into the same `TraceV1` model without carrying over payloads.
 - **Gemini CLI:** add a local history reader, map tool responses and model usage to shared event types, and test its privacy boundary with invented recordings.
-- Next: opt-in SQLite indexing and incremental ingestion. Later: live tailing, virtualized timelines and versioned pricing. Keep new providers offline and exports allowlist-based.
+- Next: historical state and comparison between two replay cursors. Later: live tailing, virtualized timelines and versioned pricing. Keep new providers offline and exports allowlist-based.

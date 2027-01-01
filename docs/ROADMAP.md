@@ -25,13 +25,15 @@ Claude Code discovery and parsing, scrubbable playback, costs and context, file 
 
 **Exit check:** a Node consumer can parse and analyze a fixture without importing the web app. Replay of the same input produces identical event identities, counts and findings. Out-of-order tool completions, duplicate records and partial data have explicit tests.
 
-### v0.3 · Persistent index and incremental ingestion — next
+### v0.3 · Persistent index and incremental ingestion — implemented
+
+[Storage design and benchmark results](INDEX.md) · [Recovery tests](../tests/storage.test.ts)
 
 Add an opt-in SQLite index, schema migrations, session-local alias handling, append offsets and atomic checkpoint updates. Handle split UTF-8, partial lines, file truncation, replacement and interrupted writes. Document what is stored, how to delete it, and the tradeoff between privacy and resumability. Avoid storing raw paths or prompts to simplify resumption.
 
 **Exit check:** arbitrary chunking, restart and rotation produce the same sanitized result as a clean parse. Reopening an unchanged collection avoids reparsing it. A user can remove the index without touching source recordings.
 
-### v0.4 · Time-travel debugging
+### v0.4 · Time-travel debugging — next
 
 Build a reducer for state at event N: files read and edited, pending calls, outcomes, costs and context known so far. Add checkpoints and comparisons between two cursors. Mark compaction boundaries. Reconstruct workspace history only from available evidence; any future Git snapshots require explicit opt-in.
 
@@ -75,7 +77,9 @@ Ship a documented npm entry point, compatibility policy, privacy threat model, m
 
 **Exit check:** a fresh installation can replay a demo offline after setup, analyze a synthetic collection, export a sanitized report and remove generated state on Windows, Linux and macOS.
 
-## Performance goals, not measured results
+## Performance goals
+
+See [the v0.3 ingestion benchmark](INDEX.md#reproduce-the-benchmark) for measurements on one synthetic workload. The following are targets, not guarantees.
 
 | Workload | Initial target |
 | --- | --- |
