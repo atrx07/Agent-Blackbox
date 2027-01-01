@@ -6,7 +6,7 @@
 
 In this synthetic session, the checkout test fails at **01:32** and again at **03:37**. Open **Insights → Repeated failed command**, jump to the retry, then select the preceding edit to see the history of **validation.ts**.
 
-[Try the demo](#setup) · [Static screenshots](#screenshots) · [Privacy](#privacy-guarantees-and-boundaries)
+[Try the demo](#setup) · [Static screenshots](#screenshots) · [Privacy](#privacy-guarantees-and-boundaries) · [Roadmap](docs/ROADMAP.md)
 
 ## Setup
 
@@ -105,6 +105,8 @@ Cache writes use 1.25× input pricing, or 2× for explicitly reported one-hour w
 - The MVP treats each JSONL file as one recording, including nested subagent files. It preserves file order rather than rebuilding conversation branches. Missing timestamps use the last elapsed time; missing results remain unconfirmed. Unsupported records are skipped. Large traces can take time and memory because the normalized event list and timeline rows are held in memory.
 
 ## Roadmap
+
+See the [engineering roadmap](docs/ROADMAP.md) for release milestones, acceptance checks and performance targets.
 
 - **Codex:** add a local session discovery adapter, synthesize fixtures for reasoning boundaries, command outcomes and usage snapshots, and normalize them into the same `Trace` model without carrying over payloads.
 - **Gemini CLI:** add a local history reader, map tool responses and model usage to shared event types, and test its privacy boundary with invented recordings.
