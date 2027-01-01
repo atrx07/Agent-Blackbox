@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, createSecretKey } from 'node:crypto';
 import type { Usage } from '../core/timeline.js';
 import type { Adapter, EventId, Lines, Recorder } from '../core/trace.js';
 
@@ -158,7 +158,9 @@ export const claude: Adapter = {
 
 /** One indexed recording. Use a different private key for each source. */
 export function resumeClaude(key: Uint8Array, saved?: ClaudeCheckpoint) {
-  const state = session((domain, value) => createHmac('sha256', key)
+  // Import key material once per recording, not once per identifier.
+  const handle = createSecretKey(key);
+  const state = session((domain, value) => createHmac('sha256', handle)
     .update(domain).update('\0').update(value, 'utf16le').digest('base64url'), saved);
   const adapter: Adapter = {
     provider: claude.provider,

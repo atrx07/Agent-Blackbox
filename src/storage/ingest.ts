@@ -1,4 +1,4 @@
-import { createHmac, type Hmac } from 'node:crypto';
+import { createHash, createHmac, type Hash } from 'node:crypto';
 import type { FileHandle } from 'node:fs/promises';
 import { resumeClaude, type ClaudeCheckpoint } from '../adapters/claude.js';
 import { captureBatch, type CaptureCursor } from '../core/trace.js';
@@ -25,7 +25,7 @@ async function* chunks(file: FileHandle, start: number, end: number, blockSize: 
 async function* completeLines(
   input: AsyncIterable<Buffer>,
   progress: { offset: number; pending: Buffer[] },
-  prefix: Hmac,
+  prefix: Hash,
 ) {
   for await (const chunk of input) {
     const end = Math.max(chunk.lastIndexOf(10), chunk.lastIndexOf(13)) + 1;
@@ -51,20 +51,22 @@ export async function ingest(
   blockSize = 64 * 1024,
 ) {
   if (!Number.isSafeInteger(blockSize) || blockSize < 1) throw new RangeError('Invalid block size');
-  const digest = () => createHmac('sha256', key).update('prefix\0');
-  let prefix = digest();
+  // Snapshot a running hash at the old boundary, then continue the same hash over
+  // the suffix. Only a keyed tag of the digest is persisted, never a raw file hash.
+  let prefix = createHash('sha256');
+  const prefixTag = () => createHmac('sha256', key).update('prefix:sha256\0')
+    .update(prefix.copy().digest()).digest('base64url');
   let verifiedBytes = 0;
   // Size growth alone does not prove an append: the file could have been rewritten in place.
   if (previous && previous.offset <= size) {
-    const check = digest();
-    for await (const bytes of chunks(file, 0, previous.offset, blockSize)) {
-      check.update(bytes);
+    // The verification pass handles bytes only, so larger reads do not grow the line parser.
+    for await (const bytes of chunks(file, 0, previous.offset, 1024 * 1024)) {
       prefix.update(bytes);
       verifiedBytes += bytes.length;
     }
-    if (check.digest('base64url') !== previous.prefix) {
+    if (prefixTag() !== previous.prefix) {
       previous = undefined;
-      prefix = digest();
+      prefix = createHash('sha256');
     }
   } else previous = undefined;
 
@@ -75,7 +77,7 @@ export async function ingest(
   const { events, cursor } = await captureBatch(session.adapter, lines, previous?.cursor);
   const checkpoint: Checkpoint = {
     offset: progress.offset,
-    prefix: prefix.digest('base64url'),
+    prefix: prefixTag(),
     cursor,
     saved: session.checkpoint(),
   };
