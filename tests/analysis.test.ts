@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {example} from '../src/demo.js';
-import {analyze,estimate} from '../web/analysis.js';
+import {analyze,estimate} from '../src/core/analysis.js';
 import {report} from '../web/export.js';
 
 test('separates context from cumulative tokens and accounts for cache tiers',()=>{

@@ -1,4 +1,4 @@
-import type {Trace, Usage} from '../src/model.js';
+import type { Timeline, Usage } from './timeline.js';
 
 // Standard API-equivalent USD per million tokens, not subscription billing.
 export function estimate(u: Usage) {
@@ -10,13 +10,8 @@ export function estimate(u: Usage) {
   return ((u.input + (u.created - u.hourly)*1.25 + u.hourly*2)*input + u.output*output + u.cached*cache) / 1e6;
 }
 export function context(u: Usage) { return u.input + u.cached + u.created; }
-export const clock = (ms: number) => {
-  const s = Math.floor(ms/1000);
-  return [Math.floor(s/60), s%60].map(x=>String(x).padStart(2,'0')).join(':');
-};
-export const money = (n:number) => n > 0 && n < .01 ? '<$0.01' : `$${n.toFixed(2)}`;
-export const format = (n:number) => n.toLocaleString('en-US');
-export function analyze({events}: Trace) {
+
+export function analyze({events}: Timeline) {
   const points: {index:number, at:number, context:number, total:number}[] = [];
   const files = new Map<string, number[]>();
   const reads = new Map<string,number[]>(), failures = new Map<string,number[]>();

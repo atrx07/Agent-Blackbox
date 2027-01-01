@@ -77,8 +77,8 @@ Claude JSONL or synthetic generator
 ```
 
 - `src/server.ts` indexes session metadata and maps ephemeral UUIDs to files. `GET /api/sessions` lists recordings; `GET /api/sessions/:id` returns a sanitized trace. The API never takes a filesystem path.
-- `src/model.ts` defines `Recording`, `Trace`, `Activity` and `Usage`. `src/claude.ts` normalizes user and assistant content blocks, skips malformed lines, deduplicates UUIDs and tool IDs, and keeps the latest usage snapshot per assistant message ID. `src/demo.ts` feeds synthetic lines through the same adapter.
-- `web/analysis.ts` derives metrics and findings. `web/app.ts` handles navigation and replay, `web/charts.ts` draws the graph and heatmap, and `web/export.ts` builds offline share artifacts. The browser uses native modules and no runtime dependencies.
+- `src/core/timeline.ts` defines `Timeline`, `Activity` and `Usage`. `src/model.ts` adds the picker and demo display types. `src/claude.ts` normalizes user and assistant content blocks, skips malformed lines, deduplicates UUIDs and tool IDs, and keeps the latest usage snapshot per assistant message ID. `src/demo.ts` feeds synthetic lines through the same adapter.
+- `src/core/analysis.ts` derives metrics and findings. `web/app.ts` handles navigation and replay, `web/charts.ts` draws the graph and heatmap, and `web/export.ts` builds offline share artifacts. The browser uses native modules and no runtime dependencies.
 - `tests/fixtures/synthetic.jsonl` includes split responses, parallel tool calls, a retry, unknown metadata and a deliberately truncated final line. Tests check that marker text cannot cross the adapter or export boundary.
 
 ### Counting and pricing
@@ -95,7 +95,7 @@ Estimated USD uses a static standard API rate table, **not** a subscription invo
 | Sonnet 4.6 or unknown model (flagged fallback) | $3 | $15 | $0.30 |
 | Haiku 4.5 | $1 | $5 | $0.10 |
 
-Cache writes use 1.25× input pricing, or 2× for explicitly reported one-hour writes. Discounts, speed tiers, provider differences and separate tool charges are not modeled. Update `src/claude.ts` and `web/analysis.ts` together as IDs and prices change.
+Cache writes use 1.25× input pricing, or 2× for explicitly reported one-hour writes. Discounts, speed tiers, provider differences and separate tool charges are not modeled. Update `src/claude.ts` and `src/core/analysis.ts` together as IDs and prices change.
 
 ### Detection rules and limits
 

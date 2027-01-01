@@ -1,5 +1,5 @@
 import { parseClaude } from './claude.js';
-import type {Recording} from './model.js';
+import type { Recording, Trace } from './model.js';
 
 export const demo: Recording = { id: 'demo', project: 'atlas-web', title: 'Fix checkout validation',
   modified: Date.parse('2026-12-18T14:32:00Z'), demo: true };
@@ -35,7 +35,7 @@ const steps: [number, string, string, number?, boolean?][] = [
   [672, 'Assistant', 'Both forms use the shared validator. All 42 tests pass.']
 ];
 
-export async function example() {
+export async function example(): Promise<Trace> {
   const lines: string[] = [];
   function add(t: number, type: string, block: object, extra = {}) {
     lines.push(JSON.stringify({type, timestamp: new Date(demo.modified + (t - 672) * 1000),
@@ -53,10 +53,10 @@ export async function example() {
     context += growth + 380;
     if (seconds) add(t+seconds, 'user', {type:'tool_result', tool_use_id:id, is_error:!!fail});
   });
-  const trace = await parseClaude(lines);
-  trace.events.forEach((e,i) => {
-    if (e.file) e.file = steps[i][2];
-    else e.demoText = steps[i][2];
+  const timeline = await parseClaude(lines);
+  const events = timeline.events.map((event, i) => {
+    const text = steps[i][2];
+    return event.file ? { ...event, file: text } : { ...event, demoText: text };
   });
-  return trace;
+  return { ...timeline, events };
 }

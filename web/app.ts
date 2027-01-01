@@ -1,5 +1,6 @@
 import type {Activity,Recording,Trace} from '../src/model.js';
-import {analyze, clock, context, format, money, type Analysis} from './analysis.js';
+import { analyze, context, type Analysis } from '../src/core/analysis.js';
+import { clock, format, money } from './format.js';
 import {drawCard, report} from './export.js';
 import {compact, heatmap, plot} from './charts.js';
 import {icon} from './icons.js';

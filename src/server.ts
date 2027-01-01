@@ -35,7 +35,8 @@ async function discover(directory: string) {
 
 const assets: Record<string,string> = {
   '/':'web/index.html', '/style.css':'web/style.css', '/app.js':'dist/web/app.js',
-  '/analysis.js':'dist/web/analysis.js', '/export.js':'dist/web/export.js', '/charts.js':'dist/web/charts.js', '/icons.js':'dist/web/icons.js',
+  '/src/core/analysis.js':'dist/src/core/analysis.js',
+  '/format.js':'dist/web/format.js', '/export.js':'dist/web/export.js', '/charts.js':'dist/web/charts.js', '/icons.js':'dist/web/icons.js',
 };
 export async function blackbox(directory?: string) {
   const {list, files} = directory ? await discover(directory) : {list:[],files:new Map<string,string>()};

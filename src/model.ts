@@ -1,3 +1,5 @@
+import type { Activity as Action, Timeline } from './core/timeline.js';
+
 export interface Recording {
   id: string;
   project: string;
@@ -6,30 +8,8 @@ export interface Recording {
   demo?: boolean;
 }
 
-export interface Usage {
-  input: number;
-  output: number;
-  cached: number;
-  created: number;
-  hourly: number;
-  model: string;
-}
-
-export interface Activity {
-  kind: 'Prompt' | 'Assistant' | 'Tool' | 'Read' | 'Edit' | 'Command';
-  at: number; // milliseconds from start
-  tool?: string;
-  file?: string;
-  command?: string;
-  result?: 'Failed' | 'Passed';
-  duration?: number;
-  retryOf?: number; // zero-based activity index
-  usage?: Usage;
-  demoText?: string;
-}
-
-export interface Trace {
+// Only the demo decorates projected activities with invented text.
+export type Activity = Action & { demoText?: string };
+export interface Trace extends Timeline {
   events: Activity[];
-  duration: number;
-  malformed: number;
 }

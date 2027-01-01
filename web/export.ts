@@ -1,5 +1,6 @@
 import type {Trace} from '../src/model.js';
-import {analyze, clock, format, money} from './analysis.js';
+import { analyze, context } from '../src/core/analysis.js';
+import { clock, format, money } from './format.js';
 
 function metrics(trace:Trace) {
   const a = analyze(trace);
@@ -18,7 +19,7 @@ export function report(trace:Trace, demo=false) {
     const target = e.file ? files.get(e.file) : e.command ? `Command ${commands.get(e.command)}` : '';
     const kind = ['Prompt','Assistant','Tool','Read','Command','Edit'].find(k=>k===e.kind) ?? 'Other';
     const result = e.result === 'Failed' ? 'Failed' : e.result === 'Passed' ? 'Passed' : '—';
-    return `<tr id="e${i}"><td>${i+1}</td><td>${clock(e.at)}</td><td>${kind}</td><td>${target}</td><td>${result}${e.retryOf == null ? '' : ` · retry of #${e.retryOf+1}`}</td><td>${e.usage ? format(e.usage.input+e.usage.cached+e.usage.created) : '—'}</td><td>${e.usage ? format(e.usage.output) : '—'}</td></tr>`;
+    return `<tr id="e${i}"><td>${i+1}</td><td>${clock(e.at)}</td><td>${kind}</td><td>${target}</td><td>${result}${e.retryOf == null ? '' : ` · retry of #${e.retryOf+1}`}</td><td>${e.usage ? format(context(e.usage)) : '—'}</td><td>${e.usage ? format(e.usage.output) : '—'}</td></tr>`;
   });
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">

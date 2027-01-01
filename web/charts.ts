@@ -1,4 +1,5 @@
-import {clock,format, type Analysis} from './analysis.js';
+import type { Analysis } from '../src/core/analysis.js';
+import { clock, format } from './format.js';
 
 export function compact(n:number) {
   return new Intl.NumberFormat('en-US',{notation:'compact', maximumFractionDigits:1}).format(n);

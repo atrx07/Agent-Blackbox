@@ -1,4 +1,4 @@
-import type { Activity, Trace, Usage } from './model.js';
+import type { Activity, Timeline, Usage } from './core/timeline.js';
 
 // Only these literals, generated aliases and numbers may leave the adapter.
 const tools = ['Read', 'Edit', 'MultiEdit', 'Write', 'NotebookEdit', 'Bash', 'PowerShell',
@@ -32,7 +32,7 @@ function aliaser(label: string) {
   };
 }
 
-export async function parseClaude(lines: AsyncIterable<string> | Iterable<string>): Promise<Trace> {
+export async function parseClaude(lines: AsyncIterable<string> | Iterable<string>): Promise<Timeline> {
   const events: Activity[] = [];
   const file = aliaser('File'), command = aliaser('Command');
   const calls = new Map<string, number>();
