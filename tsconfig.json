@@ -4,5 +4,5 @@
     "rootDir": ".", "outDir": "dist", "noEmitOnError": true,
     "skipLibCheck": true, "verbatimModuleSyntax": true
   },
-  "include": ["src", "web", "tests"]
+  "include": ["src", "web", "tests", "benchmarks"]
 }
