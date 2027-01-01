@@ -136,6 +136,7 @@ function timeline() {
   else move(0);
 }
 filter.onchange=timeline;
+window.addEventListener("resize",()=>{if (visible.length) move(position);});
 function graph(metric:'context'|'total') {
   const {points}=analysis;
   for(const key of ['context','total']) $('#'+key).setAttribute('aria-pressed',String(metric===key));

@@ -28,6 +28,7 @@ export function plot(container:HTMLElement, points:Analysis['points'], metric:'c
   const guide=container.querySelector<HTMLElement>('.guide')!;
   const bubble=container.querySelector<HTMLElement>('.bubble')!;
   const range=container.querySelector('input')!;
+  const rangeWidth = () => range.clientWidth || 1;
   function show(i:number, hover=true) {
     range.value=String(i);
     guide.style.left=`${x(i)}%`;
@@ -40,10 +41,11 @@ export function plot(container:HTMLElement, points:Analysis['points'], metric:'c
     guide.classList.toggle('hover',hover);
   }
   const end=points.length-1;
-  range.onpointermove=e=>show(Math.round(Math.min(1,Math.max(0,e.offsetX/range.clientWidth))*end));
+  range.onpointermove=e=>show(Math.round(Math.min(1,Math.max(0,e.offsetX/rangeWidth()))*end));
   range.oninput=()=>show(+range.value);
   range.onfocus=()=>show(+range.value);
-  range.onblur=range.onpointerleave=()=>show(end,false);
+  range.onblur=()=>show(end,false);
+  range.onpointerleave=()=>{if(document.activeElement!==range) show(end,false);};
   range.onclick=()=>jump(points[+range.value].index);
   range.onkeydown=e=>{if (e.key==='Enter') jump(points[+range.value].index);};
   show(end,false);
